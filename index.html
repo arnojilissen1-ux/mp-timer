@@ -63,18 +63,27 @@ h2{
 .buttonRow{
     display:flex;
     justify-content:center;
-    flex-wrap:wrap;
-    gap:10px;
-    margin-top:10px;
+    gap:12px;
+    margin-top:15px;
 }
 
-button{
+.stopButton{
     font-size:1.2rem;
-    padding:14px;
-    border:none;
-    border-radius:8px;
+    padding:14px 24px;
     background:#1565c0;
     color:white;
+    border:none;
+    border-radius:8px;
+}
+
+.nextButton{
+    font-size:1.2rem;
+    padding:14px 24px;
+    background:#1565c0;
+    color:white;
+    border:none;
+    border-radius:8px;
+    font-weight:bold;
 }
 
 .startButton{
@@ -111,13 +120,15 @@ button{
 <div id="info"></div>
 
 <div class="buttonRow">
-    <button onclick="prevRound()">Vorige</button>
-    <button onclick="nextRound()">Volgende</button>
-</div>
+    <button onclick="stopTimer()"
+            class="stopButton">
+        STOP
+    </button>
 
-<div class="buttonRow">
-    <button onclick="stopTimer()">Stop</button>
-    <button onclick="resetSeries()">Reset</button>
+    <button onclick="nextRound()"
+            class="nextButton">
+        VOLGENDE
+    </button>
 </div>
 
 <button onclick="startTimer()"
@@ -132,9 +143,7 @@ if ('wakeLock' in navigator) {
     window.addEventListener('load', async () => {
 
         try {
-
             await navigator.wakeLock.request('screen');
-
         } catch(e) {}
 
     });
@@ -243,37 +252,14 @@ function nextRound(){
 
     stopTimer();
 
-    if(idx < rounds.length - 1){
+    idx++;
 
-        idx++;
+    if(idx >= rounds.length){
+
+        idx = 0;
     }
 
     remain = rounds[idx].time;
-
-    refresh();
-}
-
-function prevRound(){
-
-    stopTimer();
-
-    if(idx > 0){
-
-        idx--;
-    }
-
-    remain = rounds[idx].time;
-
-    refresh();
-}
-
-function resetSeries(){
-
-    stopTimer();
-
-    idx = 0;
-
-    remain = rounds[0].time;
 
     refresh();
 }
