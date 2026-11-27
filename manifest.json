@@ -1,0 +1,8 @@
+{
+  "name":"Militair Pistool Timer",
+  "short_name":"MP Timer",
+  "display":"standalone",
+  "background_color":"#111111",
+  "theme_color":"#111111",
+  "start_url":"./Militair_Pistool_Timer_PWA.html"
+}

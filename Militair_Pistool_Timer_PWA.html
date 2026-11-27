@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang='nl'>
+<head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>Militair Pistool Timer V3</title><link rel="manifest" href="manifest.json">
+<style>
+body{background:#111;color:#fff;font-family:Arial,sans-serif;text-align:center;padding:10px}
+#fase{font-size:2rem;color:#ffd54f;margin:10px}
+#display{font-size:20vw;font-weight:bold;color:#00ff66}
+#info{max-width:900px;margin:15px auto;font-size:1.4rem;line-height:1.4;background:#222;padding:12px;border-radius:10px}
+button{font-size:1.2rem;padding:14px;margin:5px;border:none;border-radius:8px;background:#1565c0;color:white}
+</style></head>
+<body>
+<h2>Militair Pistool</h2>
+<div id='fase'></div>
+<div id='display'></div>
+<div id='info'></div>
+<div>
+<button onclick='startTimer()'>Start</button>
+<button onclick='stopTimer()'>Stop</button>
+<button onclick='prevRound()'>Vorige</button>
+<button onclick='nextRound()'>Volgende</button>
+<button onclick='resetSeries()'>Reset</button><button onclick='toggleFullscreen()'>Fullscreen</button>
+</div>
+<script>
+
+if ('wakeLock' in navigator) {
+window.addEventListener('load', async ()=>{
+try { await navigator.wakeLock.request('screen'); } catch(e) {}
+});
+}
+
+const rounds=[
+{name:'Proefronde',time:180,text:'3 minuten, 6 schoten, 1 schijf op 25 meter'},
+{name:'Ronde 1',time:180,text:'3 minuten, 6 schoten, 1 schijf op 25 meter'},
+{name:'Ronde 2',time:15,text:'15 seconden, 6 schoten, 1 schijf op 20 meter'},
+{name:'Ronde 3',time:12,text:'12 seconden, 6 schoten, 2 schijven, 3 schoten per schijf, op 20 meter, geknield'},
+{name:'Ronde 4',time:9,text:'9 seconden, 6 schoten, 3 schijven, 2 schoten per schijf, op 15 meter'}
+];
+let idx=0,remain=rounds[0].time,timer=null;
+function fmt(s){return s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s);}
+function refresh(){fase.textContent=rounds[idx].name;display.textContent=fmt(remain);info.textContent=rounds[idx].text;document.body.style.background=(remain<=3?'#990000':'#111');}
+function startTimer(){if(timer)return;timer=setInterval(()=>{remain--;refresh();if(remain<=0){clearInterval(timer);timer=null;remain=rounds[idx].time;refresh();}},1000);}
+function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+function nextRound(){stopTimer();if(idx<rounds.length-1)idx++;remain=rounds[idx].time;refresh();}
+function prevRound(){stopTimer();if(idx>0)idx--;remain=rounds[idx].time;refresh();}
+function resetSeries(){stopTimer();idx=0;remain=rounds[0].time;refresh();}
+function toggleFullscreen(){if(!document.fullscreenElement){document.documentElement.requestFullscreen();}else{document.exitFullscreen();}}
+refresh();
+
+if ('serviceWorker' in navigator) {
+ navigator.serviceWorker.register('service-worker.js');
+}
+</script></body></html>
