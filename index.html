@@ -31,23 +31,17 @@ body{
     width:auto;
 }
 
-h2{
-    margin-top:10px;
-    margin-bottom:5px;
-}
-
 #fase{
-    font-size:2.4rem;
+    font-size:2.5rem;
     color:#ffd54f;
-    font-weight:bold;
     margin:10px;
+    font-weight:bold;
 }
 
 #display{
     font-size:22vw;
     font-weight:bold;
     color:#00ff66;
-    line-height:1;
 }
 
 #info{
@@ -63,12 +57,12 @@ h2{
 .buttonRow{
     display:flex;
     justify-content:center;
-    gap:10px;
     flex-wrap:wrap;
+    gap:10px;
     margin-top:10px;
 }
 
-.smallButton{
+button{
     font-size:1.2rem;
     padding:14px;
     border:none;
@@ -77,30 +71,17 @@ h2{
     color:white;
 }
 
-.nextButton{
-    font-size:1.3rem;
-    padding:14px 24px;
-    border:none;
-    border-radius:8px;
-    background:#1976d2;
-    color:white;
-    font-weight:bold;
-}
-
-.startContainer{
-    margin-top:25px;
-}
-
 .startButton{
     width:90%;
     max-width:500px;
     height:90px;
-    border:none;
-    border-radius:18px;
     background:#00c853;
     color:white;
     font-size:2rem;
     font-weight:bold;
+    border:none;
+    border-radius:18px;
+    margin-top:20px;
 }
 
 </style>
@@ -122,20 +103,18 @@ h2{
 <div id="info"></div>
 
 <div class="buttonRow">
-    <button onclick="prevRound()" class="smallButton">Vorige</button>
-    <button onclick="nextRound()" class="nextButton">Volgende</button>
+    <button onclick="prevRound()">Vorige</button>
+    <button onclick="nextRound()">Volgende</button>
 </div>
 
 <div class="buttonRow">
-    <button onclick="stopTimer()" class="smallButton">Stop</button>
-    <button onclick="resetSeries()" class="smallButton">Reset</button>
+    <button onclick="stopTimer()">Stop</button>
+    <button onclick="resetSeries()">Reset</button>
 </div>
 
-<div class="startContainer">
-    <button onclick="startTimer()" class="startButton">
-        START
-    </button>
-</div>
+<button onclick="startTimer()" class="startButton">
+    START
+</button>
 
 <script>
 
@@ -143,11 +122,11 @@ if ('wakeLock' in navigator) {
     window.addEventListener('load', async () => {
         try {
             await navigator.wakeLock.request('screen');
-        } catch(e){}
+        } catch(e) {}
     });
 }
 
-const rounds = [
+const rounds=[
 {name:'Proefronde',time:180,text:'3 minuten, 6 schoten, 1 schijf op 25 meter'},
 {name:'Ronde 1',time:180,text:'3 minuten, 6 schoten, 1 schijf op 25 meter'},
 {name:'Ronde 2',time:15,text:'15 seconden, 6 schoten, 1 schijf op 20 meter'},
@@ -166,89 +145,68 @@ function fmt(s){
 }
 
 function refresh(){
-
     fase.textContent=rounds[idx].name.toUpperCase();
-
     display.textContent=fmt(remain);
-
     info.textContent=rounds[idx].text;
 
-    document.body.style.background=
+    document.body.style.background =
         (remain<=3 ? '#990000' : '#111');
 }
 
 function startTimer(){
-
-    if(timer) return;
+    if(timer)return;
 
     timer=setInterval(()=>{
-
         remain--;
 
         refresh();
 
         if(remain<=0){
-
             clearInterval(timer);
-
             timer=null;
-
             remain=rounds[idx].time;
-
             refresh();
         }
-
     },1000);
 }
 
 function stopTimer(){
-
     if(timer){
-
         clearInterval(timer);
-
         timer=null;
     }
 }
 
 function nextRound(){
-
     stopTimer();
 
     if(idx<rounds.length-1)
         idx++;
 
     remain=rounds[idx].time;
-
     refresh();
 }
 
 function prevRound(){
-
     stopTimer();
 
     if(idx>0)
         idx--;
 
     remain=rounds[idx].time;
-
     refresh();
 }
 
 function resetSeries(){
-
     stopTimer();
-
     idx=0;
-
     remain=rounds[0].time;
-
     refresh();
 }
 
 refresh();
 
-if('serviceWorker' in navigator){
+if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('service-worker.js');
 }
 
