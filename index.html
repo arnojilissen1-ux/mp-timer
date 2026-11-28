@@ -3,425 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Militair Pistool Timer</title>
-
+<title>Militair Pistool Timer v5.1</title>
 <style>
-body{
-    margin:0;
-    padding:10px;
-    font-family:Arial,sans-serif;
-    text-align:center;
-    background:#111;
-    color:#fff;
-}
-.logo{height:100px;margin:10px auto;}
-#fase{
-    font-size:2.4rem;
-    font-weight:bold;
-    color:#ffd54f;
-    margin:10px 0;
-}
-#display{
-    font-size:28vw;
-    line-height:1;
-    font-weight:bold;
-    color:#00ff66;
-}
-#info{
-    max-width:900px;
-    margin:15px auto;
-    padding:12px;
-    border-radius:10px;
-    background:#222;
-    font-size:1.2rem;
-}
-button{
-    border:none;
-    border-radius:12px;
-    color:white;
-    font-weight:bold;
-}
-#startBtn{
-    width:90%;
-    max-width:500px;
-    height:90px;
-    font-size:2rem;
-    background:#00c853;
-}
-#nextBtn{
-    padding:14px 24px;
-    background:#1565c0;
-    font-size:1.1rem;
-    margin-bottom:15px;
-}
+body{margin:0;padding:10px;font-family:Arial,sans-serif;text-align:center;background:#111;color:#fff}
+.logo{height:100px;margin:10px auto}
+#fase{font-size:2.4rem;font-weight:bold;color:#ffd54f;margin:10px 0}
+#display{font-size:28vw;line-height:1;font-weight:bold;color:#00ff66}
+#info{max-width:900px;margin:15px auto;padding:12px;border-radius:10px;background:#222;font-size:1.2rem;white-space:pre-line}
+button{border:none;border-radius:12px;color:white;font-weight:bold}
+#startBtn{width:90%;max-width:500px;height:90px;font-size:2rem;background:#00c853}
+#nextBtn{padding:14px 24px;background:#1565c0;font-size:1.1rem;margin-bottom:15px}
 </style>
 </head>
-
 <body>
-
 <img src="SVGennepLOGOtrans.png" class="logo" alt="SV Gennep">
-
-<h2>Militair Pistool Timer</h2>
-
+<h2>Militair Pistool Timer v5.1</h2>
 <div id="fase"></div>
 <div id="display"></div>
 <div id="info"></div>
-
 <button id="nextBtn" onclick="nextRound()">VOLGENDE</button><br>
-
 <button id="startBtn" onclick="startStop()">START</button>
-
 <script>
-
-const rounds = [
-
-{
-name:"PROEFSERIE",
-schiettijd:180,
-info:"25 meter • 6 schoten • middelste schijf"
-},
-
-{
-name:"SERIE 1",
-schiettijd:180,
-info:"25 meter • 6 schoten • linker schijf"
-},
-
-{
-name:"SERIE 2",
-schiettijd:15,
-info:"20 meter • 6 schoten • rechter schijf"
-},
-
-{
-name:"SERIE 3",
-schiettijd:12,
-info:"20 meter • geknield\n2 schijven\nmax 3 treffers per schijf"
-},
-
-{
-name:"SERIE 4",
-schiettijd:9,
-info:"15 meter • 3 schijven\nmax 2 treffers per schijf"
-}
-
-];
-
-let roundIndex = 0;
-let running = false;
-let timer = null;
-let phaseIndex = 0;
-let phaseTime = 0;
-
-function formatTime(sec){
-
-    if(sec >= 60){
-        const m = Math.floor(sec / 60);
-        const s = String(sec % 60).padStart(2,"0");
-        return `${m}:${s}`;
-    }
-
-    return String(sec);
-}
-
-function beep(ms=200,freq=1200){
-
-    const ctx =
-        new (window.AudioContext || window.webkitAudioContext)();
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.frequency.value = freq;
-
-    gain.gain.setValueAtTime(
-        0.2,
-        ctx.currentTime
-    );
-
-    osc.start();
-
-    setTimeout(()=>{
-        osc.stop();
-        ctx.close();
-    },ms);
-}
-
-function currentSequence(){
-
-    return [
-
-    {
-        fase:"LADEN",
-        time:30,
-        text:"Laad 6 patronen, proefaanslagen maken"
-    },
-
-    {
-        fase:"ATTENTIE",
-        time:3,
-        text:"45 graden houding"
-    },
-
-    {
-        fase:"VUUR",
-        time:rounds[roundIndex].schiettijd,
-        text:rounds[roundIndex].info,
-        startBeep:true
-    },
-
-    {
-        fase:"ONTLADEN",
-        time:8,
-        text:"Wapen ontladen, openen en kamervlag plaatsen"
-    },
-
-    {
-        fase:"BAAN VRIJ",
-        time:10,
-        text:"Resultaten opnemen"
-    }
-
-    ];
-}
-
-function refresh(){
-
-    document.getElementById("info").textContent =
-        rounds[roundIndex].info;
-}
-
-function updateButtons(){
-
-    const startBtn =
-        document.getElementById("startBtn");
-
-    const nextBtn =
-        document.getElementById("nextBtn");
-
-    if(running){
-
-        startBtn.textContent = "NOODSTOP";
-        startBtn.style.background = "#c62828";
-
-        nextBtn.style.display = "none";
-
-    }else{
-
-        startBtn.textContent = "START";
-        startBtn.style.background = "#00c853";
-
-        nextBtn.style.display = "inline-block";
-    }
-}
-
-function showPhase(name,time,text){
-
-    document.getElementById("fase").textContent =
-        name;
-
-    document.getElementById("display").textContent =
-        formatTime(time);
-
-    document.getElementById("info").textContent =
-        text;
-}
-
-function step(){
-
-    const seq = currentSequence();
-
-    if(phaseIndex >= seq.length){
-
-        running = false;
-        phaseIndex = 0;
-        phaseTime = 0;
-
-        document.body.style.background =
-            "#111";
-
-        updateButtons();
-
-        document.getElementById("fase").textContent =
-            rounds[roundIndex].name;
-
-        document.getElementById("display").textContent =
-            "KLAAR";
-
-        refresh();
-
-        return;
-    }
-
-    const p = seq[phaseIndex];
-
-    if(phaseTime === 0){
-
-        phaseTime = p.time;
-
-        if(p.startBeep)
-            beep(250,1500);
-
-        if(p.fase === "ONTLADEN")
-            beep(2000,1000);
-
-        if(p.fase === "VUUR"){
-
-            showPhase(
-                rounds[roundIndex].name,
-                phaseTime,
-                "SCHIETTIJD"
-            );
-
-        }else{
-
-            showPhase(
-                p.fase,
-                phaseTime,
-                p.text
-            );
-        }
-
-        if(phaseTime === 0){
-
-            phaseIndex++;
-            step();
-            return;
-        }
-    }
-
-    clearInterval(timer);
-
-    timer = setInterval(()=>{
-
-        phaseTime--;
-
-        if(
-            p.fase === "VUUR" &&
-            phaseTime === 2
-        ){
-            beep(2000,900);
-        }
-
-        if(
-            phaseTime <= 3 &&
-            (
-                p.fase === "VUUR" ||
-                p.fase === "ATTENTIE"
-            )
-        ){
-            document.body.style.background =
-                "#990000";
-        }else{
-            document.body.style.background =
-                "#111";
-        }
-
-        document.getElementById("display").textContent =
-            formatTime(phaseTime);
-
-        if(phaseTime <= 0){
-
-            clearInterval(timer);
-
-            phaseIndex++;
-            phaseTime = 0;
-
-            step();
-        }
-
-    },1000);
-}
-
-function startStop(){
-
-    if(running){
-
-        running = false;
-
-        clearInterval(timer);
-
-        timer = null;
-        phaseIndex = 0;
-        phaseTime = 0;
-
-        document.body.style.background =
-            "#111";
-
-        document.getElementById("fase").textContent =
-            rounds[roundIndex].name;
-
-        document.getElementById("display").textContent =
-            formatTime(
-                rounds[roundIndex].schiettijd
-            );
-
-        document.getElementById("info").textContent =
-            "Serie afgebroken";
-
-        updateButtons();
-
-        return;
-    }
-
-    running = true;
-
-    phaseIndex = 0;
-    phaseTime = 0;
-
-    updateButtons();
-
-    step();
-}
-
-function nextRound(){
-
-    if(running)
-        return;
-
-    roundIndex++;
-
-    if(roundIndex >= rounds.length)
-        roundIndex = 0;
-
-    document.getElementById("fase").textContent =
-        rounds[roundIndex].name;
-
-    document.getElementById("display").textContent =
-        formatTime(
-            rounds[roundIndex].schiettijd
-        );
-
-    document.getElementById("info").textContent =
-        rounds[roundIndex].info;
-}
-
-document.getElementById("fase").textContent =
-    rounds[0].name;
-
-document.getElementById("display").textContent =
-    formatTime(
-        rounds[0].schiettijd
-    );
-
-refresh();
-
-updateButtons();
-
-if("wakeLock" in navigator){
-
-    window.addEventListener("load",async()=>{
-
-        try{
-            await navigator.wakeLock.request("screen");
-        }catch(e){}
-    });
-}
-
+const rounds=[
+{name:'PROEFSERIE',schiettijd:180,info:'25 meter • 6 schoten • middelste schijf'},
+{name:'SERIE 1',schiettijd:180,info:'25 meter • 6 schoten • linker schijf'},
+{name:'SERIE 2',schiettijd:15,info:'20 meter • 6 schoten • rechter schijf'},
+{name:'SERIE 3',schiettijd:12,info:'20 meter • geknield\n2 schijven\nmax 3 treffers per schijf'},
+{name:'SERIE 4',schiettijd:9,info:'15 meter • 3 schijven\nmax 2 treffers per schijf'}];
+let roundIndex=0,running=false,timer=null,phaseIndex=0,phaseTime=0;
+function formatTime(sec){if(sec>=60){const m=Math.floor(sec/60);const s=String(sec%60).padStart(2,'0');return `${m}:${s}`;}return String(sec);}
+function beep(ms=200,freq=1200){const ctx=new(window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);osc.frequency.value=freq;osc.start();gain.gain.setValueAtTime(.2,ctx.currentTime);setTimeout(()=>{osc.stop();ctx.close();},ms);}
+function currentSequence(){return[{fase:'LADEN',time:30,text:'Laad 6 patronen, proefaanslagen maken'},{fase:'ATTENTIE',time:3,text:'45 graden houding'},{fase:'VUUR',time:rounds[roundIndex].schiettijd,text:rounds[roundIndex].info,startBeep:true},{fase:'ONTLADEN',time:8,text:'Wapen ontladen, openen en kamervlag plaatsen'},{fase:'BAAN VRIJ',time:10,text:'Resultaten opnemen'}];}
+function refresh(){document.getElementById('info').textContent=rounds[roundIndex].info;}
+function updateButtons(){const startBtn=document.getElementById('startBtn');const nextBtn=document.getElementById('nextBtn');if(running){startBtn.textContent='NOODSTOP';startBtn.style.background='#c62828';nextBtn.style.display='none';}else{startBtn.textContent='START';startBtn.style.background='#00c853';nextBtn.style.display='inline-block';}}
+function showPhase(name,time,text){document.getElementById('fase').textContent=name;document.getElementById('display').textContent=formatTime(time);document.getElementById('info').textContent=text;}
+function step(){const seq=currentSequence();if(phaseIndex>=seq.length){running=false;phaseIndex=0;phaseTime=0;document.body.style.background='#111';updateButtons();document.getElementById('fase').textContent=rounds[roundIndex].name;document.getElementById('display').textContent='KLAAR';refresh();return;}const p=seq[phaseIndex];if(phaseTime===0){phaseTime=p.time;if(p.startBeep)beep(250,1500);if(p.fase==='ONTLADEN')beep(2000,1000);if(p.fase==='VUUR'){showPhase(rounds[roundIndex].name,phaseTime,'SCHIETTIJD');}else{showPhase(p.fase,phaseTime,p.text);}if(phaseTime===0){phaseIndex++;step();return;}}
+clearInterval(timer);timer=setInterval(()=>{phaseTime--;if(p.fase==='VUUR'&&phaseTime===2)beep(2000,900);document.body.style.background=(phaseTime<=3&&(p.fase==='VUUR'||p.fase==='ATTENTIE'))?'#990000':'#111';document.getElementById('display').textContent=formatTime(phaseTime);if(phaseTime<=0){clearInterval(timer);phaseIndex++;phaseTime=0;step();}},1000);}
+function startStop(){if(running){running=false;clearInterval(timer);timer=null;phaseIndex=0;phaseTime=0;document.body.style.background='#111';document.getElementById('fase').textContent=rounds[roundIndex].name;document.getElementById('display').textContent=formatTime(rounds[roundIndex].schiettijd);document.getElementById('info').textContent='Serie afgebroken';updateButtons();return;}running=true;phaseIndex=0;phaseTime=0;updateButtons();step();}
+function nextRound(){if(running)return;roundIndex++;if(roundIndex>=rounds.length)roundIndex=0;document.getElementById('fase').textContent=rounds[roundIndex].name;document.getElementById('display').textContent=formatTime(rounds[roundIndex].schiettijd);document.getElementById('info').textContent=rounds[roundIndex].info;}
+document.getElementById('fase').textContent=rounds[0].name;document.getElementById('display').textContent=formatTime(rounds[0].schiettijd);refresh();updateButtons();
+if('wakeLock' in navigator){window.addEventListener('load',async()=>{try{await navigator.wakeLock.request('screen');}catch(e){}});}
 </script>
-
 </body>
 </html>
