@@ -3,277 +3,360 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-
-<title>Militair Pistool Timer v4.0</title>
-
-<link rel="manifest" href="manifest.json">
+<title>Militair Pistool Timer v5.0</title>
 
 <style>
-
 body{
-    background:#111;
-    color:white;
+    margin:0;
+    padding:10px;
     font-family:Arial,sans-serif;
     text-align:center;
-    padding:10px;
-    margin:0;
+    background:#111;
+    color:#fff;
 }
-
-.logoBar{
-    display:flex;
-    justify-content:center;
-    margin-top:10px;
-    margin-bottom:10px;
-}
-
-.clubLogo{
-    height:120px;
-    width:auto;
-}
-
-h2{
-    font-size:1.8rem;
-    margin:5px 0;
-}
-
+.logo{height:100px;margin:10px auto;}
 #fase{
-    font-size:2.5rem;
+    font-size:2.4rem;
     font-weight:bold;
     color:#ffd54f;
     margin:10px 0;
 }
-
 #display{
     font-size:28vw;
+    line-height:1;
     font-weight:bold;
     color:#00ff66;
-    line-height:1;
 }
-
 #info{
     max-width:900px;
     margin:15px auto;
-    font-size:1.4rem;
-    line-height:1.4;
-    background:#222;
     padding:12px;
     border-radius:10px;
-}
-
-.buttonRow{
-    display:flex;
-    justify-content:center;
-    gap:12px;
-    margin-top:15px;
-}
-
-.nextButton{
+    background:#222;
     font-size:1.2rem;
-    padding:14px 24px;
-    background:#1565c0;
-    color:white;
+}
+button{
     border:none;
-    border-radius:8px;
+    border-radius:12px;
+    color:white;
     font-weight:bold;
 }
-
-.startButton{
+#startBtn{
     width:90%;
     max-width:500px;
     height:90px;
-    background:#00c853;
-    color:white;
     font-size:2rem;
-    font-weight:bold;
-    border:none;
-    border-radius:18px;
-    margin-top:25px;
+    background:#00c853;
+}
+#nextBtn{
+    padding:14px 24px;
+    background:#1565c0;
+    font-size:1.1rem;
     margin-bottom:15px;
 }
-
 </style>
 </head>
 
 <body>
 
-<div class="logoBar">
-    <img src="SVGennepLOGOtrans.png"
-         class="clubLogo"
-         alt="SV Gennep">
-</div>
+<img src="SVGennepLOGOtrans.png" class="logo" alt="SV Gennep">
 
-<h2>Militair Pistool Timer v4.0</h2>
+<h2>Militair Pistool Timer v5.0</h2>
 
 <div id="fase"></div>
-
 <div id="display"></div>
-
 <div id="info"></div>
 
-<div class="buttonRow">
-    <button onclick="nextRound()"
-            id="nextBtn"
-            class="nextButton">
-        VOLGENDE
-    </button>
-</div>
+<button id="nextBtn" onclick="nextRound()">VOLGENDE</button><br>
 
-<button onclick="startTimer()"
-        id="startBtn"
-        class="startButton">
-    START
-</button>
+<button id="startBtn" onclick="startStop()">START</button>
 
 <script>
-
-if ('wakeLock' in navigator) {
-    window.addEventListener('load', async () => {
-        try {
-            await navigator.wakeLock.request('screen');
-        } catch(e){}
-    });
-}
 
 const rounds = [
 
 {
-    name:'Proefronde',
-    time:180,
-    text:'3 minuten, 6 schoten, 1 schijf op 25 meter'
+name:"PROEFSERIE",
+schiettijd:180,
+info:"25 meter • 6 schoten • middelste schijf"
 },
 
 {
-    name:'Ronde 1',
-    time:180,
-    text:'3 minuten, 6 schoten, 1 schijf op 25 meter'
+name:"SERIE 1",
+schiettijd:180,
+info:"25 meter • 6 schoten • linker schijf"
 },
 
 {
-    name:'Ronde 2',
-    time:15,
-    text:'15 seconden, 6 schoten, 1 schijf op 20 meter'
+name:"SERIE 2",
+schiettijd:15,
+info:"20 meter • 6 schoten • rechter schijf"
 },
 
 {
-    name:'Ronde 3',
-    time:12,
-    text:'12 seconden, 6 schoten, 2 schijven, 3 schoten per schijf, op 20 meter, geknield'
+name:"SERIE 3",
+schiettijd:12,
+info:"20 meter • geknield • 2 schijven • max 3 treffers per schijf"
 },
 
 {
-    name:'Ronde 4',
-    time:9,
-    text:'9 seconden, 6 schoten, 3 schijven, 2 schoten per schijf, op 15 meter'
+name:"SERIE 4",
+schiettijd:9,
+info:"15 meter • 3 schijven • max 2 treffers per schijf"
 }
 
 ];
 
-let idx = 0;
-let remain = rounds[0].time;
-let timer = null;
+let roundIndex=0;
+let running=false;
+let timer=null;
+let phaseIndex=0;
+let phaseTime=0;
 
-function fmt(seconds){
+function beep(ms=200,freq=1200){
 
-    if(seconds >= 60){
-        return Math.floor(seconds/60) + ':' +
-        String(seconds % 60).padStart(2,'0');
-    }
+const ctx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=ctx.createOscillator();
+const gain=ctx.createGain();
 
-    return String(seconds);
+osc.connect(gain);
+gain.connect(ctx.destination);
+
+osc.frequency.value=freq;
+osc.start();
+
+gain.gain.setValueAtTime(0.2,ctx.currentTime);
+
+setTimeout(()=>{
+osc.stop();
+ctx.close();
+},ms);
+
+}
+
+function currentSequence(){
+
+return [
+
+{
+fase:"LADEN",
+time:30,
+text:"Laad 6 patronen"
+},
+
+{
+fase:"ATTENTIE",
+time:3,
+text:"45 graden houding"
+},
+
+{
+fase:"VUUR",
+time:rounds[roundIndex].schiettijd,
+text:rounds[roundIndex].info,
+startBeep:true
+},
+
+{
+fase:"ONTLADEN",
+time:8,
+text:"Wapen ontladen, openen en kamervlag plaatsen"
+},
+
+{
+fase:"BAAN VRIJ",
+time:0,
+text:"Resultaten opnemen"
+}
+
+];
+
 }
 
 function refresh(){
 
-    document.getElementById('fase').textContent =
-        rounds[idx].name.toUpperCase();
+document.getElementById("info").textContent=
+rounds[roundIndex].info;
 
-    document.getElementById('display').textContent =
-        fmt(remain);
-
-    document.getElementById('info').textContent =
-        rounds[idx].text;
-
-    document.body.style.background =
-        (remain <= 3 ? '#990000' : '#111');
 }
 
 function updateButtons(){
 
-    const startBtn =
-        document.getElementById('startBtn');
+const startBtn=document.getElementById("startBtn");
+const nextBtn=document.getElementById("nextBtn");
 
-    const nextBtn =
-        document.getElementById('nextBtn');
+if(running){
 
-    if(timer){
+startBtn.textContent="STOP";
+startBtn.style.background="#c62828";
+nextBtn.style.display="none";
 
-        startBtn.textContent = 'STOP';
-        startBtn.style.background = '#d50000';
+}else{
 
-        nextBtn.style.display = 'none';
+startBtn.textContent="START";
+startBtn.style.background="#00c853";
+nextBtn.style.display="inline-block";
 
-    } else {
-
-        startBtn.textContent = 'START';
-        startBtn.style.background = '#00c853';
-
-        nextBtn.style.display = 'inline-block';
-    }
 }
 
-function startTimer(){
+}
 
-    if(timer){
+function showPhase(name,time,text){
 
-        clearInterval(timer);
-        timer = null;
+document.getElementById("fase").textContent=name;
+document.getElementById("display").textContent=time;
+document.getElementById("info").textContent=text;
 
-        updateButtons();
-        return;
-    }
+}
 
-    updateButtons();
+function step(){
 
-    timer = setInterval(() => {
+const seq=currentSequence();
 
-        remain--;
+if(phaseIndex>=seq.length){
 
-        refresh();
+running=false;
+phaseIndex=0;
+refresh();
+updateButtons();
 
-        if(remain <= 0){
+document.getElementById("fase").textContent=
+rounds[roundIndex].name;
 
-            clearInterval(timer);
-            timer = null;
+document.getElementById("display").textContent=
+"KLAAR";
 
-            remain = rounds[idx].time;
+return;
 
-            refresh();
-            updateButtons();
-        }
+}
 
-    },1000);
+const p=seq[phaseIndex];
+
+if(phaseTime===0){
+
+phaseTime=p.time;
+
+if(p.startBeep) beep(250,1500);
+
+if(p.fase==="ONTLADEN") beep(2000,1000);
+
+showPhase(p.fase,phaseTime,p.text);
+
+if(phaseTime===0){
+
+phaseIndex++;
+step();
+return;
+
+}
+
+}
+
+timer=setInterval(()=>{
+
+phaseTime--;
+
+if(
+p.fase==="VUUR" &&
+phaseTime===2
+){
+beep(2000,900);
+}
+
+if(
+phaseTime<=3 &&
+(p.fase==="VUUR" || p.fase==="ATTENTIE")
+){
+document.body.style.background="#990000";
+}else{
+document.body.style.background="#111";
+}
+
+document.getElementById("display").textContent=
+phaseTime;
+
+if(phaseTime<=0){
+
+clearInterval(timer);
+
+phaseIndex++;
+phaseTime=0;
+
+step();
+
+}
+
+},1000);
+
+}
+
+function startStop(){
+
+if(running){
+
+running=false;
+
+clearInterval(timer);
+
+updateButtons();
+
+document.body.style.background="#111";
+
+document.getElementById("fase").textContent=
+rounds[roundIndex].name;
+
+document.getElementById("display").textContent=
+"GESTOPT";
+
+return;
+
+}
+
+running=true;
+
+phaseIndex=0;
+phaseTime=0;
+
+updateButtons();
+
+step();
+
 }
 
 function nextRound(){
 
-    if(timer) return;
+if(running)return;
 
-    idx++;
+roundIndex++;
 
-    if(idx >= rounds.length){
-        idx = 0;
-    }
+if(roundIndex>=rounds.length)
+roundIndex=0;
 
-    remain = rounds[idx].time;
+document.getElementById("fase").textContent=
+rounds[roundIndex].name;
 
-    refresh();
+document.getElementById("display").textContent=
+rounds[roundIndex].schiettijd;
+
+document.getElementById("info").textContent=
+rounds[roundIndex].info;
+
 }
 
-refresh();
-updateButtons();
+document.getElementById("fase").textContent=
+rounds[0].name;
 
-if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('service-worker.js');
+document.getElementById("display").textContent=
+rounds[0].schiettijd;
+
+refresh();
+
+if("wakeLock" in navigator){
+window.addEventListener("load",async()=>{
+try{
+await navigator.wakeLock.request("screen");
+}catch(e){}
+});
 }
 
 </script>
