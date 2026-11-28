@@ -33,7 +33,17 @@ const rounds=[
 let roundIndex=0,running=false,timer=null,phaseIndex=0,phaseTime=0;
 function formatTime(sec){if(sec>=60){const m=Math.floor(sec/60);const s=String(sec%60).padStart(2,'0');return `${m}:${s}`;}return String(sec);}
 function beep(ms=200,freq=1200){const ctx=new(window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);osc.frequency.value=freq;osc.start();gain.gain.setValueAtTime(.2,ctx.currentTime);setTimeout(()=>{osc.stop();ctx.close();},ms);}
-function currentSequence(){return[{fase:'LADEN',time:30,text:'Laad 6 patronen, proefaanslagen maken'},{fase:'ATTENTIE',time:3,text:'45 graden houding'},{fase:'VUUR',time:rounds[roundIndex].schiettijd,text:rounds[roundIndex].info,startBeep:true},{fase:'ONTLADEN',time:8,text:'Wapen ontladen, openen en kamervlag plaatsen'},{fase:'BAAN VRIJ',time:10,text:'Resultaten opnemen'}];}
+function currentSequence(){return[{
+fase:"LADEN",
+time:25,
+text:"Laad 6 patronen, proefaanslagen maken"
+},
+
+{
+fase:"ATTENTIE",
+time:5,
+text:"45 graden houding"
+},{fase:'VUUR',time:rounds[roundIndex].schiettijd,text:rounds[roundIndex].info,startBeep:true},{fase:'ONTLADEN',time:8,text:'Wapen ontladen, openen en kamervlag plaatsen'},{fase:'BAAN VRIJ',time:10,text:'Resultaten opnemen'}];}
 function refresh(){document.getElementById('info').textContent=rounds[roundIndex].info;}
 function updateButtons(){const startBtn=document.getElementById('startBtn');const nextBtn=document.getElementById('nextBtn');if(running){startBtn.textContent='NOODSTOP';startBtn.style.background='#c62828';nextBtn.style.display='none';}else{startBtn.textContent='START';startBtn.style.background='#00c853';nextBtn.style.display='inline-block';}}
 function showPhase(name,time,text){document.getElementById('fase').textContent=name;document.getElementById('display').textContent=formatTime(time);document.getElementById('info').textContent=text;}
