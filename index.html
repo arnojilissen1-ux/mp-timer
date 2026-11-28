@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>Militair Pistool Timer</title>
+<title>Militair Pistool Timer v4.0</title>
 
 <link rel="manifest" href="manifest.json">
 
@@ -67,15 +67,6 @@ h2{
     margin-top:15px;
 }
 
-.stopButton{
-    font-size:1.2rem;
-    padding:14px 24px;
-    background:#1565c0;
-    color:white;
-    border:none;
-    border-radius:8px;
-}
-
 .nextButton{
     font-size:1.2rem;
     padding:14px 24px;
@@ -111,7 +102,7 @@ h2{
          alt="SV Gennep">
 </div>
 
-<h2>Militair Pistool</h2>
+<h2>Militair Pistool Timer v4.0</h2>
 
 <div id="fase"></div>
 
@@ -120,18 +111,15 @@ h2{
 <div id="info"></div>
 
 <div class="buttonRow">
-    <button onclick="stopTimer()"
-            class="stopButton">
-        STOP
-    </button>
-
     <button onclick="nextRound()"
+            id="nextBtn"
             class="nextButton">
         VOLGENDE
     </button>
 </div>
 
 <button onclick="startTimer()"
+        id="startBtn"
         class="startButton">
     START
 </button>
@@ -139,13 +127,10 @@ h2{
 <script>
 
 if ('wakeLock' in navigator) {
-
     window.addEventListener('load', async () => {
-
         try {
             await navigator.wakeLock.request('screen');
-        } catch(e) {}
-
+        } catch(e){}
     });
 }
 
@@ -190,10 +175,8 @@ let timer = null;
 function fmt(seconds){
 
     if(seconds >= 60){
-
-        return Math.floor(seconds / 60)
-            + ':'
-            + String(seconds % 60).padStart(2,'0');
+        return Math.floor(seconds/60) + ':' +
+        String(seconds % 60).padStart(2,'0');
     }
 
     return String(seconds);
@@ -214,9 +197,42 @@ function refresh(){
         (remain <= 3 ? '#990000' : '#111');
 }
 
+function updateButtons(){
+
+    const startBtn =
+        document.getElementById('startBtn');
+
+    const nextBtn =
+        document.getElementById('nextBtn');
+
+    if(timer){
+
+        startBtn.textContent = 'STOP';
+        startBtn.style.background = '#d50000';
+
+        nextBtn.style.display = 'none';
+
+    } else {
+
+        startBtn.textContent = 'START';
+        startBtn.style.background = '#00c853';
+
+        nextBtn.style.display = 'inline-block';
+    }
+}
+
 function startTimer(){
 
-    if(timer) return;
+    if(timer){
+
+        clearInterval(timer);
+        timer = null;
+
+        updateButtons();
+        return;
+    }
+
+    updateButtons();
 
     timer = setInterval(() => {
 
@@ -227,35 +243,24 @@ function startTimer(){
         if(remain <= 0){
 
             clearInterval(timer);
-
             timer = null;
 
             remain = rounds[idx].time;
 
             refresh();
+            updateButtons();
         }
 
     },1000);
 }
 
-function stopTimer(){
-
-    if(timer){
-
-        clearInterval(timer);
-
-        timer = null;
-    }
-}
-
 function nextRound(){
 
-    stopTimer();
+    if(timer) return;
 
     idx++;
 
     if(idx >= rounds.length){
-
         idx = 0;
     }
 
@@ -265,9 +270,9 @@ function nextRound(){
 }
 
 refresh();
+updateButtons();
 
 if ('serviceWorker' in navigator) {
-
     navigator.serviceWorker.register('service-worker.js');
 }
 
