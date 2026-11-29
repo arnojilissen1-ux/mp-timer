@@ -2,8 +2,12 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Militair Pistool Timer v5.2</title>
+<meta name="viewport"
+      content="width=device-width,initial-scale=1">
+
+<title>
+Militair Pistool Timer v5.2
+</title>
 
 <style>
 
@@ -23,17 +27,17 @@ body{
 
 #modeDisplay{
     font-size:1.1rem;
+    font-weight:bold;
     color:#81d4fa;
     margin-bottom:8px;
-    font-weight:bold;
 }
 
 #modeBtn{
     padding:12px 20px;
     background:#455a64;
-    color:#fff;
+    color:white;
     font-size:1rem;
-    margin-bottom:12px;
+    margin-bottom:15px;
 }
 
 #fase{
@@ -91,7 +95,9 @@ button{
      class="logo"
      alt="SV Gennep">
 
-<h2>Militair Pistool Timer</h2>
+<h2>
+Militair Pistool Timer
+</h2>
 
 <div id="modeDisplay">
 MODUS: AUTOMATISCH
@@ -102,19 +108,23 @@ MODUS: AUTOMATISCH
 WISSEL MODUS
 </button>
 
-<br><br>
+<br>
 
 <div id="fase"></div>
+
 <div id="display"></div>
+
 <div id="info"></div>
 
-<button id="nextBtn" onclick="nextRound()">
+<button id="nextBtn"
+        onclick="nextRound()">
 VOLGENDE
 </button>
 
 <br>
 
-<button id="startBtn" onclick="startStop()">
+<button id="startBtn"
+        onclick="startStop()">
 START
 </button>
 
@@ -166,6 +176,7 @@ const rounds = [
 let roundIndex = 0;
 let running = false;
 let timer = null;
+
 let phaseIndex = 0;
 let phaseTime = 0;
 
@@ -181,7 +192,7 @@ function formatTime(seconds){
 
         const s =
             String(seconds % 60)
-            .padStart(2,'0');
+                .padStart(2,'0');
 
         return m + ':' + s;
     }
@@ -204,9 +215,10 @@ function toggleMode(){
 
     manualMode = !manualMode;
 
-    document.getElementById('modeDisplay')
-        .textContent =
-        manualMode
+    document.getElementById(
+        'modeDisplay'
+    ).textContent =
+    manualMode
         ? 'MODUS: HANDMATIG'
         : 'MODUS: AUTOMATISCH';
 }
@@ -224,18 +236,14 @@ function currentSequence(){
     {
         fase:'ATTENTIE',
         time:5,
-        text:'45 graden houding'
-    },
-
-    {
-        fase:'VAARDIGE HOUDING',
-        time:3,
-        text:'Neem de vaardige houding aan'
+        text:'Vaardige houding (45°)'
     },
 
     {
         fase:'VUUR',
-        time:rounds[roundIndex].schiettijd
+        time:rounds[
+            roundIndex
+        ].schiettijd
     },
 
     {
@@ -256,10 +264,14 @@ function currentSequence(){
 function updateButtons(){
 
     const startBtn =
-        document.getElementById('startBtn');
+        document.getElementById(
+            'startBtn'
+        );
 
     const nextBtn =
-        document.getElementById('nextBtn');
+        document.getElementById(
+            'nextBtn'
+        );
 
     if(waitingForManualStart){
 
@@ -302,7 +314,9 @@ function updateButtons(){
 function refresh(){
 
     info.textContent =
-        rounds[roundIndex].info;
+        rounds[
+            roundIndex
+        ].info;
 }
 
 function showPhase(
@@ -316,7 +330,8 @@ function showPhase(
     display.textContent =
         formatTime(time);
 
-    info.textContent = text;
+    info.textContent =
+        text;
 }
 
 function step(){
@@ -353,9 +368,13 @@ function step(){
 
     if(phaseTime === 0){
 
-        phaseTime = phase.time;
+        phaseTime =
+            phase.time;
 
-        if(phase.fase === 'VUUR'){
+        if(
+            phase.fase ===
+            'VUUR'
+        ){
 
             vibrate(700);
 
@@ -382,19 +401,23 @@ function step(){
         phaseTime--;
 
         if(
-            phase.fase === 'VUUR' &&
+            phase.fase ===
+            'VUUR'
+            &&
             phaseTime === 2
         ){
             vibrate(2000);
         }
 
         if(
-            phaseTime <= 3 &&
+            phaseTime <= 3
+            &&
             (
-                phase.fase === 'VUUR' ||
-                phase.fase === 'ATTENTIE' ||
                 phase.fase ===
-                'VAARDIGE HOUDING'
+                'VUUR'
+                ||
+                phase.fase ===
+                'ATTENTIE'
             )
         ){
 
@@ -408,16 +431,28 @@ function step(){
         }
 
         display.textContent =
-            formatTime(phaseTime);
+            formatTime(
+                phaseTime
+            );
 
-        if(phaseTime <= 0){
+        if(
+            phaseTime <= 0
+        ){
 
-            clearInterval(timer);
+            clearInterval(
+                timer
+            );
+
+            /*
+             * HANDMATIGE START
+             * direct na ATTENTIE
+             */
 
             if(
-                manualMode &&
+                manualMode
+                &&
                 phase.fase ===
-                'VAARDIGE HOUDING'
+                'ATTENTIE'
             ){
 
                 waitingForManualStart =
@@ -438,6 +473,7 @@ function step(){
             }
 
             phaseIndex++;
+
             phaseTime = 0;
 
             step();
@@ -448,9 +484,15 @@ function step(){
 
 function startStop(){
 
+    /*
+     * START SERIE
+     * vanuit handmatige modus
+     */
+
     if(waitingForManualStart){
 
-        waitingForManualStart = false;
+        waitingForManualStart =
+            false;
 
         phaseIndex++;
 
@@ -463,6 +505,10 @@ function startStop(){
         return;
     }
 
+    /*
+     * NOODSTOP
+     */
+
     if(running){
 
         running = false;
@@ -471,7 +517,8 @@ function startStop(){
 
         timer = null;
 
-        waitingForManualStart = false;
+        waitingForManualStart =
+            false;
 
         phaseIndex = 0;
         phaseTime = 0;
@@ -495,6 +542,10 @@ function startStop(){
         return;
     }
 
+    /*
+     * NORMALE START
+     */
+
     running = true;
 
     phaseIndex = 0;
@@ -507,14 +558,19 @@ function startStop(){
 
 function nextRound(){
 
-    if(running ||
-       waitingForManualStart){
+    if(
+        running ||
+        waitingForManualStart
+    ){
         return;
     }
 
     roundIndex++;
 
-    if(roundIndex >= rounds.length){
+    if(
+        roundIndex >=
+        rounds.length
+    ){
         roundIndex = 0;
     }
 
@@ -530,6 +586,10 @@ function nextRound(){
         rounds[roundIndex].info;
 }
 
+/*
+ * INIT
+ */
+
 fase.textContent =
     rounds[0].name;
 
@@ -542,7 +602,13 @@ refresh();
 
 updateButtons();
 
-if('wakeLock' in navigator){
+/*
+ * WAKE LOCK
+ */
+
+if(
+    'wakeLock' in navigator
+){
 
     window.addEventListener(
         'load',
@@ -552,7 +618,9 @@ if('wakeLock' in navigator){
 
                 await navigator
                     .wakeLock
-                    .request('screen');
+                    .request(
+                        'screen'
+                    );
 
             }catch(e){}
         }
