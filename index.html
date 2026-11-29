@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Militair Pistool Timer</title>
+<title>Militair Pistool Timer v5.2</title>
 
 <style>
+
 body{
     margin:0;
     padding:10px;
@@ -18,6 +19,21 @@ body{
 .logo{
     height:100px;
     margin:10px auto;
+}
+
+#modeDisplay{
+    font-size:1.1rem;
+    color:#81d4fa;
+    margin-bottom:8px;
+    font-weight:bold;
+}
+
+#modeBtn{
+    padding:12px 20px;
+    background:#455a64;
+    color:#fff;
+    font-size:1rem;
+    margin-bottom:12px;
 }
 
 #fase{
@@ -65,6 +81,7 @@ button{
     font-size:1.1rem;
     margin-bottom:15px;
 }
+
 </style>
 </head>
 
@@ -75,6 +92,17 @@ button{
      alt="SV Gennep">
 
 <h2>Militair Pistool Timer</h2>
+
+<div id="modeDisplay">
+MODUS: AUTOMATISCH
+</div>
+
+<button id="modeBtn"
+        onclick="toggleMode()">
+WISSEL MODUS
+</button>
+
+<br><br>
 
 <div id="fase"></div>
 <div id="display"></div>
@@ -141,12 +169,19 @@ let timer = null;
 let phaseIndex = 0;
 let phaseTime = 0;
 
+let manualMode = false;
+let waitingForManualStart = false;
+
 function formatTime(seconds){
 
     if(seconds >= 60){
 
-        const m = Math.floor(seconds / 60);
-        const s = String(seconds % 60).padStart(2,'0');
+        const m =
+            Math.floor(seconds / 60);
+
+        const s =
+            String(seconds % 60)
+            .padStart(2,'0');
 
         return m + ':' + s;
     }
@@ -159,6 +194,21 @@ function vibrate(ms){
     if(navigator.vibrate){
         navigator.vibrate(ms);
     }
+}
+
+function toggleMode(){
+
+    if(running || waitingForManualStart){
+        return;
+    }
+
+    manualMode = !manualMode;
+
+    document.getElementById('modeDisplay')
+        .textContent =
+        manualMode
+        ? 'MODUS: HANDMATIG'
+        : 'MODUS: AUTOMATISCH';
 }
 
 function currentSequence(){
@@ -175,6 +225,12 @@ function currentSequence(){
         fase:'ATTENTIE',
         time:5,
         text:'45 graden houding'
+    },
+
+    {
+        fase:'VAARDIGE HOUDING',
+        time:3,
+        text:'Neem de vaardige houding aan'
     },
 
     {
@@ -205,19 +261,41 @@ function updateButtons(){
     const nextBtn =
         document.getElementById('nextBtn');
 
+    if(waitingForManualStart){
+
+        startBtn.textContent =
+            'START SERIE';
+
+        startBtn.style.background =
+            '#ff9800';
+
+        nextBtn.style.display =
+            'none';
+
+        return;
+    }
+
     if(running){
 
-        startBtn.textContent='NOODSTOP';
-        startBtn.style.background='#c62828';
+        startBtn.textContent =
+            'NOODSTOP';
 
-        nextBtn.style.display='none';
+        startBtn.style.background =
+            '#c62828';
+
+        nextBtn.style.display =
+            'none';
 
     } else {
 
-        startBtn.textContent='START';
-        startBtn.style.background='#00c853';
+        startBtn.textContent =
+            'START';
 
-        nextBtn.style.display='inline-block';
+        startBtn.style.background =
+            '#00c853';
+
+        nextBtn.style.display =
+            'inline-block';
     }
 }
 
@@ -227,20 +305,30 @@ function refresh(){
         rounds[roundIndex].info;
 }
 
-function showPhase(name,time,text){
+function showPhase(
+    name,
+    time,
+    text
+){
 
     fase.textContent = name;
-    display.textContent = formatTime(time);
+
+    display.textContent =
+        formatTime(time);
+
     info.textContent = text;
 }
 
 function step(){
 
-    const seq = currentSequence();
+    const seq =
+        currentSequence();
 
     if(phaseIndex >= seq.length){
 
         running = false;
+        waitingForManualStart = false;
+
         phaseIndex = 0;
         phaseTime = 0;
 
@@ -260,7 +348,8 @@ function step(){
         return;
     }
 
-    const phase = seq[phaseIndex];
+    const phase =
+        seq[phaseIndex];
 
     if(phaseTime === 0){
 
@@ -303,12 +392,17 @@ function step(){
             phaseTime <= 3 &&
             (
                 phase.fase === 'VUUR' ||
-                phase.fase === 'ATTENTIE'
+                phase.fase === 'ATTENTIE' ||
+                phase.fase ===
+                'VAARDIGE HOUDING'
             )
         ){
+
             document.body.style.background =
                 '#990000';
+
         } else {
+
             document.body.style.background =
                 '#111';
         }
@@ -319,6 +413,29 @@ function step(){
         if(phaseTime <= 0){
 
             clearInterval(timer);
+
+            if(
+                manualMode &&
+                phase.fase ===
+                'VAARDIGE HOUDING'
+            ){
+
+                waitingForManualStart =
+                    true;
+
+                fase.textContent =
+                    'WACHT OP START';
+
+                display.textContent =
+                    '●';
+
+                info.textContent =
+                    'Controleer of alle schutters gereed zijn';
+
+                updateButtons();
+
+                return;
+            }
 
             phaseIndex++;
             phaseTime = 0;
@@ -331,6 +448,21 @@ function step(){
 
 function startStop(){
 
+    if(waitingForManualStart){
+
+        waitingForManualStart = false;
+
+        phaseIndex++;
+
+        phaseTime = 0;
+
+        updateButtons();
+
+        step();
+
+        return;
+    }
+
     if(running){
 
         running = false;
@@ -338,6 +470,9 @@ function startStop(){
         clearInterval(timer);
 
         timer = null;
+
+        waitingForManualStart = false;
+
         phaseIndex = 0;
         phaseTime = 0;
 
@@ -372,7 +507,8 @@ function startStop(){
 
 function nextRound(){
 
-    if(running){
+    if(running ||
+       waitingForManualStart){
         return;
     }
 
@@ -403,6 +539,7 @@ display.textContent =
     );
 
 refresh();
+
 updateButtons();
 
 if('wakeLock' in navigator){
@@ -412,13 +549,16 @@ if('wakeLock' in navigator){
         async () => {
 
             try{
-                await navigator.wakeLock.request('screen');
+
+                await navigator
+                    .wakeLock
+                    .request('screen');
+
             }catch(e){}
         }
     );
 }
 
 </script>
-
 </body>
 </html>
