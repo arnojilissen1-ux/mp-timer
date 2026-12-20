@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl">
-<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<head>
 <meta charset="utf-8">
 <meta name="viewport"
       content="width=device-width,initial-scale=1">
@@ -87,6 +87,9 @@ button{
 }
 
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="icon-192.png" sizes="192x192">
 </head>
 
 <body>
@@ -661,6 +664,11 @@ if(
     );
 }
 
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
