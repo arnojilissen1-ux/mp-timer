@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta charset="utf-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1">
+
+<title>
+Militair Pistool Timer v5.3
+</title>
+
+<style>
+
+body{
+    margin:0;
+    padding:10px;
+    font-family:Arial,sans-serif;
+    text-align:center;
+    background:#111;
+    color:#fff;
+}
+
+.logo{
+    height:100px;
+    margin:10px auto;
+}
+
+#modeDisplay{
+    font-size:1.1rem;
+    font-weight:bold;
+    color:#81d4fa;
+    margin-bottom:8px;
+}
+
+#modeBtn{
+    padding:12px 20px;
+    background:#455a64;
+    color:white;
+    font-size:1rem;
+    margin-bottom:15px;
+}
+
+#fase{
+    font-size:2.4rem;
+    font-weight:bold;
+    color:#ffd54f;
+    margin:10px 0;
+}
+
+#display{
+    font-size:28vw;
+    line-height:1;
+    font-weight:bold;
+    color:#00ff66;
+}
+
+#info{
+    max-width:900px;
+    margin:15px auto;
+    padding:12px;
+    border-radius:10px;
+    background:#222;
+    font-size:1.2rem;
+    white-space:pre-line;
+}
+
+button{
+    border:none;
+    border-radius:12px;
+    color:white;
+    font-weight:bold;
+}
+
+#startBtn{
+    width:90%;
+    max-width:500px;
+    height:90px;
+    font-size:2rem;
+    background:#00c853;
+}
+
+#nextBtn{
+    padding:14px 24px;
+    background:#1565c0;
+    font-size:1.1rem;
+    margin-bottom:15px;
+}
+
+</style>
+</head>
+
+<body>
+
+<img src="SVGennepLOGOtrans.png"
+     class="logo"
+     alt="SV Gennep">
+
+<h2>
+Militair Pistool Timer
+</h2>
+
+<div id="modeDisplay">
+MODUS: AUTOMATISCH
+</div>
+
+<button id="modeBtn"
+        onclick="toggleMode()">
+WISSEL MODUS
+</button>
+
+<br>
+
+<div id="fase"></div>
+
+<div id="display"></div>
+
+<div id="info"></div>
+
+<button id="nextBtn"
+        onclick="nextRound()">
+VOLGENDE
+</button>
+
+<br>
+
+<button id="startBtn"
+        onclick="startStop()">
+START
+</button>
+
+<script>
+
+const fase =
+    document.getElementById('fase');
+
+const display =
+    document.getElementById('display');
+
+const info =
+    document.getElementById('info');
+
+const rounds = [
+
+{
+    name:'PROEFSERIE',
+    schiettijd:180,
+    info:'25 meter • 6 schoten • middelste schijf'
+},
+
+{
+    name:'SERIE 1',
+    schiettijd:180,
+    info:'25 meter • 6 schoten • linker schijf'
+},
+
+{
+    name:'SERIE 2',
+    schiettijd:15,
+    info:'20 meter • 6 schoten • rechter schijf'
+},
+
+{
+    name:'SERIE 3',
+    schiettijd:12,
+    info:'20 meter • geknield\n2 schijven\nmax 3 treffers per schijf'
+},
+
+{
+    name:'SERIE 4',
+    schiettijd:9,
+    info:'15 meter • 3 schijven\nmax 2 treffers per schijf'
+}
+
+];
+
+let roundIndex = 0;
+let running = false;
+let timer = null;
+
+let phaseIndex = 0;
+let phaseTime = 0;
+
+let manualMode = false;
+let waitingForManualStart = false;
+
+function formatTime(seconds){
+
+    if(seconds >= 60){
+
+        const m =
+            Math.floor(seconds / 60);
+
+        const s =
+            String(seconds % 60)
+                .padStart(2,'0');
+
+        return m + ':' + s;
+    }
+
+    return String(seconds);
+}
+
+// Geluid wordt bij een druk op START geactiveerd (vereist op mobiel).
+let audioContext = null;
+function enableAudio(){
+    try {
+        if(!audioContext){
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if(!AudioContextClass) return;
+            audioContext = new AudioContextClass();
+        }
+        if(audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    } catch(e) { /* Timer blijft werken zonder geluid. */ }
+}
+function whistle(ms){
+    if(!audioContext || audioContext.state !== 'running') return;
+    try {
+        const now = audioContext.currentTime;
+        const duration = ms / 1000;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(1800, now);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.35, now + 0.015);
+        gain.gain.setValueAtTime(0.35, now + Math.max(0.015, duration - 0.04));
+        gain.gain.linearRampToValueAtTime(0, now + duration);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + duration);
+    } catch(e) { /* Trilsignaal blijft beschikbaar. */ }
+}
+function vibrate(ms){
+
+    if(navigator.vibrate){
+        navigator.vibrate(ms);
+    }
+}
+
+function toggleMode(){
+
+    if(running || waitingForManualStart){
+        return;
+    }
+
+    manualMode = !manualMode;
+
+    document.getElementById(
+        'modeDisplay'
+    ).textContent =
+    manualMode
+        ? 'MODUS: HANDMATIG'
+        : 'MODUS: AUTOMATISCH';
+}
+
+function currentSequence(){
+
+    return [
+
+    {
+        fase:'LADEN',
+        time:25,
+        text:'Laad 6 patronen, proefaanslagen maken'
+    },
+
+    {
+        fase:'ATTENTIE',
+        time:5,
+        text:'Vaardige houding (45°)'
+    },
+
+    {
+        fase:'VUUR',
+        time:rounds[
+            roundIndex
+        ].schiettijd
+    },
+
+    {
+        fase:'ONTLADEN',
+        time:8,
+        text:'Wapen ontladen, openen en kamervlag plaatsen'
+    },
+
+    {
+        fase:'BAAN VRIJ',
+        time:10,
+        text:'Resultaten opnemen'
+    }
+
+    ];
+}
+
+function updateButtons(){
+
+    const startBtn =
+        document.getElementById(
+            'startBtn'
+        );
+
+    const nextBtn =
+        document.getElementById(
+            'nextBtn'
+        );
+
+    if(waitingForManualStart){
+
+        startBtn.textContent =
+            'START SERIE';
+
+        startBtn.style.background =
+            '#ff9800';
+
+        nextBtn.style.display =
+            'none';
+
+        return;
+    }
+
+    if(running){
+
+        startBtn.textContent =
+            'NOODSTOP';
+
+        startBtn.style.background =
+            '#c62828';
+
+        nextBtn.style.display =
+            'none';
+
+    } else {
+
+        startBtn.textContent =
+            'START';
+
+        startBtn.style.background =
+            '#00c853';
+
+        nextBtn.style.display =
+            'inline-block';
+    }
+}
+
+function refresh(){
+
+    info.textContent =
+        rounds[
+            roundIndex
+        ].info;
+}
+
+function showPhase(
+    name,
+    time,
+    text
+){
+
+    fase.textContent = name;
+
+    display.textContent =
+        formatTime(time);
+
+    info.textContent =
+        text;
+}
+
+function step(){
+
+    const seq =
+        currentSequence();
+
+    if(phaseIndex >= seq.length){
+
+        running = false;
+        waitingForManualStart = false;
+
+        phaseIndex = 0;
+        phaseTime = 0;
+
+        document.body.style.background =
+            '#111';
+
+        updateButtons();
+
+        fase.textContent =
+            rounds[roundIndex].name;
+
+        display.textContent =
+            'KLAAR';
+
+        refresh();
+
+        return;
+    }
+
+    const phase =
+        seq[phaseIndex];
+
+    if(phaseTime === 0){
+
+        phaseTime =
+            phase.time;
+
+        if(
+            phase.fase ===
+            'VUUR'
+        ){
+
+            vibrate(700);
+            whistle(700);
+
+            showPhase(
+                rounds[roundIndex].name,
+                phaseTime,
+                'SCHIETTIJD'
+            );
+
+        } else {
+
+            showPhase(
+                phase.fase,
+                phaseTime,
+                phase.text
+            );
+        }
+    }
+
+    clearInterval(timer);
+
+    timer = setInterval(() => {
+
+        phaseTime--;
+
+        if(
+            phase.fase ===
+            'VUUR'
+            &&
+            phaseTime === 2
+        ){
+            vibrate(2000);
+            whistle(2000);
+        }
+
+        if(
+            phaseTime <= 3
+            &&
+            (
+                phase.fase ===
+                'VUUR'
+                ||
+                phase.fase ===
+                'ATTENTIE'
+            )
+        ){
+
+            document.body.style.background =
+                '#990000';
+
+        } else {
+
+            document.body.style.background =
+                '#111';
+        }
+
+        display.textContent =
+            formatTime(
+                phaseTime
+            );
+
+        if(
+            phaseTime <= 0
+        ){
+
+            clearInterval(
+                timer
+            );
+
+            /*
+             * HANDMATIGE START
+             * direct na ATTENTIE
+             */
+
+            if(
+                manualMode
+                &&
+                phase.fase ===
+                'ATTENTIE'
+            ){
+
+                waitingForManualStart =
+                    true;
+
+                fase.textContent =
+                    'WACHT OP START';
+
+                display.textContent =
+                    '●';
+
+                info.textContent =
+                    'Controleer of alle schutters gereed zijn';
+
+                updateButtons();
+
+                return;
+            }
+
+            phaseIndex++;
+
+            phaseTime = 0;
+
+            step();
+        }
+
+    },1000);
+}
+
+function startStop(){
+    enableAudio();
+
+    /*
+     * START SERIE
+     * vanuit handmatige modus
+     */
+
+    if(waitingForManualStart){
+
+        waitingForManualStart =
+            false;
+
+        phaseIndex++;
+
+        phaseTime = 0;
+
+        updateButtons();
+
+        step();
+
+        return;
+    }
+
+    /*
+     * NOODSTOP
+     */
+
+    if(running){
+
+        running = false;
+
+        clearInterval(timer);
+
+        timer = null;
+
+        waitingForManualStart =
+            false;
+
+        phaseIndex = 0;
+        phaseTime = 0;
+
+        document.body.style.background =
+            '#111';
+
+        fase.textContent =
+            rounds[roundIndex].name;
+
+        display.textContent =
+            formatTime(
+                rounds[roundIndex].schiettijd
+            );
+
+        info.textContent =
+            'Serie afgebroken';
+
+        updateButtons();
+
+        return;
+    }
+
+    /*
+     * NORMALE START
+     */
+
+    running = true;
+
+    phaseIndex = 0;
+    phaseTime = 0;
+
+    updateButtons();
+
+    step();
+}
+
+function nextRound(){
+
+    if(
+        running ||
+        waitingForManualStart
+    ){
+        return;
+    }
+
+    roundIndex++;
+
+    if(
+        roundIndex >=
+        rounds.length
+    ){
+        roundIndex = 0;
+    }
+
+    fase.textContent =
+        rounds[roundIndex].name;
+
+    display.textContent =
+        formatTime(
+            rounds[roundIndex].schiettijd
+        );
+
+    info.textContent =
+        rounds[roundIndex].info;
+}
+
+/*
+ * INIT
+ */
+
+fase.textContent =
+    rounds[0].name;
+
+display.textContent =
+    formatTime(
+        rounds[0].schiettijd
+    );
+
+refresh();
+
+updateButtons();
+
+/*
+ * WAKE LOCK
+ */
+
+if(
+    'wakeLock' in navigator
+){
+
+    window.addEventListener(
+        'load',
+        async () => {
+
+            try{
+
+                await navigator
+                    .wakeLock
+                    .request(
+                        'screen'
+                    );
+
+            }catch(e){}
+        }
+    );
+}
+
+</script>
+</body>
+</html>
